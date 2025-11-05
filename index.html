@@ -1,0 +1,1054 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>你的理財DNA人格測驗 (跨平台版)</title>
+    <!-- 引入 html2canvas 實現截圖下載功能 -->
+    <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+    <style>
+        /* 全域樣式變數 */
+        :root {
+            --primary-color: #4f46e5; /* 靛藍 */
+            --primary-dark: #4338ca;
+            --background-color: #f3f4f6;
+            --card-background: #ffffff;
+            --text-color: #1f2937;
+            --text-light: #6b7280;
+            --shadow-color: rgba(0, 0, 0, 0.1);
+            --secondary-color: #f59e0b; /* 金橘色點綴 */
+
+            /* 系統字體堆疊 */
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif, "Microsoft JhengHei", "PingFang TC";
+        }
+        
+        .hidden {
+            display: none !important;
+        }
+        
+        body {
+            background-color: var(--background-color);
+            color: var(--text-color);
+            padding: 16px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            margin: 0;
+            box-sizing: border-box;
+        }
+
+        /* RWD 容器 */
+        .container {
+            width: 100%;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        /* 卡片通用樣式 */
+        .card {
+            background-color: var(--card-background);
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 4px 6px -1px var(--shadow-color), 0 2px 4px -2px rgba(0, 0, 0, 0.06);
+            margin-bottom: 20px;
+        }
+
+        /* 按鈕通用樣式 */
+        .btn {
+            padding: 12px 20px;
+            border-radius: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s, opacity 0.2s;
+            min-height: 48px;
+            display: flex; 
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            border: none;
+        }
+
+        /* 主要按鈕 */
+        .btn-primary {
+            background-color: var(--primary-color);
+            color: var(--card-background);
+        }
+        .btn-primary:hover:not(:disabled) {
+            background-color: var(--primary-dark);
+        }
+        .btn-primary:active:not(:disabled) {
+            transform: scale(0.98);
+        }
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        /* 選項按鈕通用樣式 (用於測驗選項，文字需靠左) */
+        .btn-option {
+            background-color: #f9f9f9;
+            color: var(--text-color);
+            border: 2px solid #e5e7eb;
+            box-shadow: none;
+            justify-content: flex-start; 
+            line-height: 1.5;
+        }
+        .btn-option:hover {
+            background-color: #efefef;
+        }
+        
+        /* 針對「上一題」按鈕：重新設定為置中 (覆蓋 .btn-option 的靠左) */
+        .btn-back-center {
+            justify-content: center !important;
+        }
+
+        /* 選中樣式 */
+        .btn-selected {
+            background-color: #e0e7ff; /* Light Blue */
+            border-color: var(--primary-color);
+            color: var(--primary-dark);
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.2);
+            transform: scale(1.01);
+        }
+
+        /* 選項組 (整行) */
+        .option-group-full {
+            display: flex;
+            flex-direction: column;
+            gap: 0;
+        }
+        .option-group-full .btn-option {
+            width: 100%;
+            margin-bottom: 12px;
+        }
+
+        /* 進度條 */
+        .progress-bar {
+            height: 8px;
+            background-color: #e5e7eb;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 8px;
+        }
+        .progress-fill {
+            height: 100%;
+            background-color: var(--secondary-color);
+            transition: width 0.4s ease-out;
+        }
+
+        /* 錯誤訊息 (已移除底框和背景) */
+        .error-message {
+            color: #ef4444;
+            font-weight: bold;
+            text-align: center;
+            margin-top: 10px;
+            min-height: 20px; 
+            padding: 8px 0;
+            background-color: transparent; 
+            border-radius: 0;
+            border: none;
+            transition: opacity 0.3s;
+        }
+
+        /* 題目文字 */
+        .question-text {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 20px;
+            color: var(--primary-dark);
+        }
+
+        /* --- 結果頁樣式調整 (符合使用者要求) --- */
+
+        /* 調整結果頁的外層 card，使其在手機上更寬 */
+        #result-section.card {
+            padding: 0; /* 移除外層卡片的 padding */
+            box-shadow: none; /* 移除外層卡片的陰影 */
+            border-radius: 0;
+            background-color: var(--background-color); /* 讓背景融入 */
+        }
+
+        /* 移除橘色框線，並減少內層 padding 以最大化內容寬度，確保截圖背景為白色 */
+        #result-card-to-capture {
+            padding: 24px; /* 保持與其他卡片相同的 padding */
+            border: none; /* 移除橘色邊框 (舊樣式: border: 4px solid var(--secondary-color);) */
+            background-color: var(--card-background); /* 確保截圖時背景是白色 */
+            box-shadow: 0 4px 6px -1px var(--shadow-color), 0 2px 4px -2px rgba(0, 0, 0, 0.06); /* 保持標準陰影 */
+            border-radius: 16px; /* 保持標準圓角 */
+        }
+        
+        /* 結果頁內容區塊通用背景色 */
+        .content-section {
+            /* 內邊距調整：四邊都設為 5px */
+            padding: 5px; 
+            border-radius: 12px;
+            margin-bottom: 15px;
+            border: 1px solid transparent; 
+            line-height: 1.6; /* 維持行高 1.6 */
+        }
+        
+        /* 內邊距調整關鍵：移除內文 p 標籤的預設 margin，讓 padding 5px 生效 */
+        /* p 標籤負責左右內邊距，content-section 負責上下內邊距 (5px) */
+        .content-section p {
+            margin: 0; /* 移除預設的上下外邊距，確保 5px 上下內邊距是對稱的 */
+            padding: 0 13px; /* 為了彌補移除 border-left 後的左右空間，只在 p 標籤內加左右 padding */
+        }
+
+        /* 描述區塊特定樣式 (移除左側線) */
+        .content-section-description {
+            background-color: #f0f4ff; 
+            border-left: none; /* 移除左側深色線 */
+        }
+
+        /* 投資建議區塊特定樣式 (移除左側線) */
+        .content-section-advice {
+            background-color: #e6f7f2; 
+            border-left: none; /* 移除左側深色線 */
+        }
+        
+        .result-code {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--secondary-color);
+            text-align: center;
+            margin-top: 8px;
+        }
+        .result-name {
+            font-size: 2.5rem;
+            font-weight: 900;
+            color: var(--primary-color);
+            text-align: center;
+            line-height: 1.2;
+        }
+
+        /* 新增：結果頁標題樣式 (取代 h4) */
+        .result-section-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            padding: 0 5px; /* 增加一點點左右空間 */
+            margin-bottom: 8px; /* 讓標題與下方方塊分開 */
+        }
+        .result-section-title.description-color {
+            color: var(--primary-color); /* 藍色 */
+        }
+        .result-section-title.advice-color {
+            color: #10b981; /* 綠色 */
+        }
+
+
+        /* 訊息框 (Toast) */
+        #message-box {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: var(--primary-dark);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            z-index: 1000;
+            opacity: 0;
+            transition: opacity 0.3s, transform 0.3s;
+            pointer-events: none; 
+        }
+        .visible {
+            opacity: 1 !important;
+            transform: translateX(-50%) translateY(0);
+        }
+        /* 載入中畫面 */
+        #loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(255, 255, 255, 0.9);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            font-size: 1.5rem;
+            color: var(--primary-dark);
+        }
+        .spinner {
+            border: 4px solid rgba(0, 0, 0, 0.1);
+            border-left-color: var(--primary-color);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin-bottom: 20px;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .user-id-display {
+            font-size: 0.75rem;
+            color: var(--text-light);
+            text-align: center;
+            padding: 10px;
+            margin-top: 15px;
+            border-top: 1px dashed #e5e7eb;
+            word-break: break-all;
+        }
+    </style>
+</head>
+<body>
+    
+    <!-- 載入中畫面 -->
+    <div id="loading-overlay">
+        <div class="spinner"></div>
+        載入中... 正在連接您的理財資料庫...
+    </div>
+
+    <div class="container hidden" id="main-content">
+
+        <!-- 1) 首頁引導 -->
+        <section id="home-section" class="card">
+            <div style="text-align: center; padding: 20px 0;">
+                <h1 style="font-size: 2.25rem; font-weight: 900; margin-bottom: 15px; color: var(--primary-color);">
+                    💰 你的理財DNA人格測驗
+                </h1>
+                <p style="font-size: 1.15rem; color: var(--secondary-color); font-weight: 500; margin-bottom: 25px;">
+                    每一個投資決定，都在揭露你的內在性格💡
+                </p>
+                <div style="font-size: 1rem; color: var(--text-light); line-height: 1.8; margin-bottom: 30px;">
+                    <p>投資時，你會先想風險還是先看報酬？</p>
+                    <p>市場一漲，你是衝進去，還是先觀望？</p>
+                </div>
+                
+                <div style="font-size: 1.15rem; color: var(--primary-dark); margin-bottom: 10px; font-weight: 700; line-height: 1.5;">
+                    🎯 分析型智者｜⚡直覺行動者｜🌿穩息穩健者｜🌱價值開拓者
+                </div>
+
+                <p style="font-size: 1.1rem; color: var(--text-color); font-weight: 900; margin-bottom: 30px;">
+                    想知道自己是哪一種嗎？
+                </p>
+
+                <p style="text-align: center; font-size: 1.1rem; font-weight: 600; color: var(--primary-dark); margin-bottom: 15px; line-height: 1.6;">
+                    馬上測出你的投資性格代碼<br>解鎖屬於你的理財角色
+                </p>
+                <!-- 啟動按鈕會被 JS 替換為「繼續測驗」或「馬上開始」 -->
+                <button id="start-quiz-button" onclick="startQuiz(false)" class="btn btn-primary" style="width: 100%;">
+                    正在準備...
+                </button>
+            </div>
+            <p class="disclaimer">本測驗結果僅供參考，不構成任何投資建議。您的作答進度將自動儲存。</p>
+        </section>
+
+        <!-- 2) 基本資料頁 (第 2 頁) -->
+        <section id="info-section" class="card hidden">
+            <h2 style="font-size: 1.75rem; font-weight: 800; margin-bottom: 25px; color: var(--primary-dark);">
+                來！先交個底，我們才能開始嘴砲😈
+            </h2>
+
+            <div class="space-y-5">
+                <!-- 姓名 -->
+                <div>
+                    <label for="user-name" style="font-weight: 600; margin-bottom: 5px; display: block;">你的本名是？（真的本名，不要寫「帥哥」）</label>
+                    <input type="text" id="user-name" placeholder="例如：林冠豪" style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 8px;">
+                </div>
+
+                <!-- 性別 -->
+                <div>
+                    <span style="font-weight: 600; margin-bottom: 8px; display: block;">性別</span>
+                    <div id="gender-group" class="option-group" style="display: flex; gap: 12px; margin-top: 8px;">
+                        <button class="btn btn-option" data-group="gender" data-value="男" onclick="selectOption('gender', '男', this)" style="flex-grow: 1;">男</button>
+                        <button class="btn btn-option" data-group="gender" data-value="女" onclick="selectOption('gender', '女', this)" style="flex-grow: 1;">女</button>
+                    </div>
+                </div>
+
+                <!-- 年齡範圍 -->
+                <div>
+                    <span style="font-weight: 600; margin-bottom: 8px; display: block;">年齡範圍</span>
+                    <div id="age-group" class="option-group" style="display: flex; gap: 12px; margin-top: 8px; flex-wrap: wrap;">
+                        <button class="btn btn-option" data-group="age" data-value="20 歲以下" onclick="selectOption('age', '20 歲以下', this)" style="flex-grow: 1;">20 歲以下</button>
+                        <button class="btn btn-option" data-group="age" data-value="20–24 歲" onclick="selectOption('age', '20–24 歲', this)" style="flex-grow: 1;">20–24 歲</button>
+                        <button class="btn btn-option" data-group="age" data-value="25–29 歲" onclick="selectOption('age', '25–29 歲', this)" style="flex-grow: 1;">25–29 歲</button>
+                        <button class="btn btn-option" data-group="age" data-value="30–34 歲" onclick="selectOption('age', '30–34 歲', this)" style="flex-grow: 1;">30–34 歲</button>
+                        <button class="btn btn-option" data-group="age" data-value="35–39 歲" onclick="selectOption('age', '35–39 歲', this)" style="flex-grow: 1;">35–39 歲</button>
+                        <button class="btn btn-option" data-group="age" data-value="40–44 歲" onclick="selectOption('age', '40–44 歲', this)" style="flex-grow: 1;">40–44 歲</button>
+                        <button class="btn btn-option" data-group="age" data-value="45–49 歲" onclick="selectOption('age', '45–49 歲', this)" style="flex-grow: 1;">45–49 歲</button>
+                        <button class="btn btn-option" data-group="age" data-value="50 歲以上" onclick="selectOption('age', '50 歲以上', this)" style="flex-grow: 1;">50 歲以上</button>
+                    </div>
+                </div>
+
+                <!-- 投資經驗 -->
+                <div>
+                    <span style="font-weight: 600; margin-bottom: 8px; display: block;">投資經驗</span>
+                    <div id="experience-group" class="option-group-full">
+                        <button class="btn btn-option" data-group="experience" data-value="我還在了解怎麼運作，先看看而已" onclick="selectOption('experience', '我還在了解怎麼運作，先看看而已', this)">我還在了解怎麼運作，先看看而已</button>
+                        <button class="btn btn-option" data-group="experience" data-value="我有下過單，算是邊做邊學" onclick="selectOption('experience', '我有下過單，算是邊做邊學', this)">我有下過單，算是邊做邊學</button>
+                        <button class="btn btn-option" data-group="experience" data-value="我固定有在投資，算日常的一部分了" onclick="selectOption('experience', '我固定有在投資，算日常的一部分了', this)">我固定有在投資，算日常的一部分了</button>
+                        <button class="btn btn-option" data-group="experience" data-value="投資基本上是我的日常運動之一" onclick="selectOption('experience', '投資基本上是我的日常運動之一', this)">投資基本上是我的日常運動之一</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 基本資料頁錯誤訊息 -->
+            <div id="info-error-message" class="error-message hidden">還沒填完喔 👀</div>
+
+            <button onclick="handleInfoSubmit()" class="btn btn-primary" style="width: 100%; margin-top: 20px;">
+                開始測驗！
+            </button>
+            <div id="user-info-id" class="user-id-display hidden"></div>
+        </section>
+
+        <!-- 3) 測驗主頁 (第 3 頁) -->
+        <section id="quiz-section" class="card hidden">
+            <div style="font-size: 0.9rem; color: var(--text-light); font-weight: 500; display: flex; justify-content: space-between; align-items: center;">
+                <span>題目進度：<span id="current-progress">1/8</span></span>
+                <span style="color: var(--secondary-color);">理財人格探索中...</span>
+            </div>
+            <div class="progress-bar">
+                <div id="progress-fill" class="progress-fill" style="width: 0%;"></div>
+            </div>
+
+            <div id="question-area" style="margin-top: 30px; margin-bottom: 20px;">
+                <!-- 題目內容由 JS 注入 -->
+            </div>
+
+            <!-- 測驗頁錯誤訊息 -->
+            <div id="quiz-error-message" class="error-message hidden">你忘記按上面選項啦👆</div>
+
+            <!-- 導航按鈕 -->
+            <div class="option-group" style="margin-top: 20px; display: flex; gap: 12px;">
+                <button id="back-button" onclick="prevQuestion()" class="btn btn-option btn-back-center" 
+                        style="flex: 1; color: var(--text-color);">上一題</button>
+                <button id="next-button" onclick="nextQuestion()" class="btn btn-primary" style="flex: 1;">下一題</button>
+            </div>
+        </section>
+
+        <!-- 4) 結果頁 -->
+        <section id="result-section" class="card hidden">
+            <!-- 兩行自定義歡迎語 -->
+            <div id="result-pre-greeting" style="text-align: center; font-size: 1.5rem; font-weight: 700; color: var(--primary-dark); margin-bottom: 20px; line-height: 1.5;">
+            </div>
+            
+            <!-- 截圖區塊 (已移除 class="card" 避免雙層陰影與 padding 壓縮空間) -->
+            <div id="result-card-to-capture">
+                <div id="result-display-area">
+                    <!-- 人格代碼、名稱、標語、描述與建議由 JS 注入 -->
+                </div>
+                <!-- 個人化總結 -->
+                <p id="personal-summary" style="font-size: 0.85rem; color: var(--text-light); text-align: center; margin-top: 20px; padding-top: 15px; border-top: 1px dashed #e5e7eb;">
+                </p>
+            </div>
+
+            <!-- 結果頁按鈕並排顯示 -->
+            <div class="option-group" style="margin-top: 25px; display: flex; gap: 12px; padding: 0 16px;">
+                <!-- 下載/分享按鈕 -->
+                <button id="download-button" onclick="downloadResultImage()" class="btn btn-primary" style="background-color: var(--secondary-color); flex: 1;">分享我的理財人格👻</button>
+                <!-- 再玩一次 -->
+                <button id="restart-button" onclick="resetQuiz()" class="btn btn-back-center" 
+                    style="flex: 1; background-color: #eef2ff; color: var(--primary-dark); border: 2px solid #c7d2fe; font-weight: 600;">
+                    再玩一次
+                </button>
+            </div>
+
+            <p class="disclaimer" style="padding: 10px 16px;">本測驗結果已同步儲存於雲端，您可以隨時查看。</p>
+        </section>
+
+        <!-- 5) 全域訊息框 (Toast) -->
+        <div id="message-box" class="message-box hidden"></div>
+
+    </div>
+
+    <script type="module">
+        // --- Firebase 引入 ---
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // --- 狀態與數據 ---
+        let db, auth;
+        let userId = 'loading'; // 預設狀態
+        let isAuthReady = false;
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {};
+
+        // ✅ 允許離線/本機模式（file:// 或沒提供 firebaseConfig 時）
+        const __OFFLINE_OK__ = true;
+
+        // ✅ 離線模式進入點（不初始化 Firebase，也把畫面打開）
+        function goLocalMode(reason = 'local/offline') {
+            console.warn('[LOCAL MODE]', reason);
+            // 讓保存函式直接跳過雲端寫入
+            isAuthReady = false;
+            userId = 'anonymous';
+
+            // 顯示主畫面、關閉載入層
+            const overlay = document.getElementById('loading-overlay');
+            const main = document.getElementById('main-content');
+            overlay && overlay.classList.add('hidden');
+            main && main.classList.remove('hidden');
+
+            // 調整首頁按鈕
+            const startButton = document.getElementById('start-quiz-button');
+            if (startButton) {
+                startButton.textContent = '馬上開始 👉';
+                startButton.onclick = () => startQuiz(false);
+            }
+            
+            // 由於沒有 userId，清空 user id 顯示區塊，避免顯示 'anonymous'
+            const userInfoIdEl = document.getElementById('user-info-id');
+            if (userInfoIdEl) {
+                userInfoIdEl.textContent = '本機模式，進度不會儲存到雲端。';
+                userInfoIdEl.classList.remove('hidden');
+            }
+
+
+            // 回到首頁
+            showSection('home-section');
+        }
+
+        let userInfo = {};
+        let currentQuestionIndex = 0; // 0-indexed
+        const totalQuestions = 8;
+        let answerHistory = Array(totalQuestions).fill(null); // {q: number, choice: string, scoreCode: string}
+        let selectedChoiceValue = null; // 當前選擇的選項
+        let resultData = null; // 最終結果
+        let hasSavedResult = false; // 是否已有最終結果
+
+        // 分數對應表
+        const scoreMap = {
+            1: { 'A': 'ASC', 'B': 'ARC', 'C': 'ISC', 'D': 'IRN' }, 
+            2: { 'A': 'ISC', 'B': 'ARC', 'C': 'ARC', 'D': 'ASC' }, 
+            3: { 'A': 'ARC', 'B': 'ASC', 'C': 'ISC', 'D': 'ISC' },
+            4: { 'A': 'ASC', 'B': 'ARC', 'C': 'IRN', 'D': 'ISC' },
+            5: { 'A': 'ASC', 'B': 'ARC', 'C': 'IRN', 'D': 'ISC' },
+            6: { 'A': 'ASC', 'B': 'ARC', 'C': 'ISC', 'D': 'IRN' }, 
+            7: { 'A': 'ASC', 'B': 'ARC', 'C': 'ARC', 'D': 'ISC' },
+            8: { 'A': 'ASC', 'B': 'ARC', 'C': 'IRN', 'D': 'ISC' }
+        };
+        
+        // 題目與選項
+        const quizQuestions = [
+            { q: "你拿到 10 萬年終的第一反應？", options: [
+                "終於有彈藥！研究幾個標的，該出手了🔥", 
+                "先拿去存一半，剩下一半再投資，比較穩", 
+                "想去旅遊或犒賞自己，人生要及時行樂", 
+                "拿去問ChatGPT看該買哪支ETF（誤）"
+            ] },
+            { q: "朋友說某檔 ETF「人人都在買」，你會？", options: ["冷靜查資料，看它憑什麼紅", "小試一張，感覺不錯就多買點", "大家都買了我不能錯過啊！", "我對熱門的東西一律警戒"] },
+            { q: "看到股價跌 5%，你會？", options: ["開心！又可以撿便宜", "觀望幾天，搞不好會再跌", "有點焦躁但還能撐", "關APP假裝沒看到"] },
+            { q: "你投資最常靠什麼？", options: ["數據報表＋邏輯分析", "心中小劇場：「我感覺它會漲！」", "群組裡大家都說不錯，那應該穩吧？", "看設計感，有質感的企業我就想投"] },
+            { q: "投資對你像哪種遊戲？", options: ["模擬城市：我規劃長遠，慢慢建", "俄羅斯方塊：需要反應快、手腳俐落", "密室逃脫：刺激、有風險但有成就感", "動森：只要穩定存錢、看島上成長就開心"] },
+            { q: "帳戶會怎麼形容你？", options: [
+                "「紀律派代表！你連我都敬佩😌」", 
+                "「你是變化多端的藝術家，一天一個想法」", 
+                "「你很穩，但有時也太佛了吧？」", 
+                "「你常半夜登入，衝一波又秒登出😂」"
+            ] },
+            { q: "市場大漲時你會？", options: [
+                "冷靜提醒自己「別被貪婪控制」", 
+                "看一下有沒有機會補倉", 
+                "衝進去啊！錯過會睡不著！", 
+                "幫朋友開心，自己不敢動"
+            ] },
+            { q: "你理想的投資生活是？", options: ["系統化、能自動幫我執行", "自己掌控節奏、有彈性調整", "和朋友討論、一起學習成長", "投資只是生活的一部分，不想太緊繃"] }
+        ];
+
+        // 人格結果定義 (已移除描述和建議結尾多餘的 <br><br>，以確保上下內邊距對稱)
+        const personae = {
+            'ASC': {
+                name: "理性控管者",
+                subName: '(分析型智者)', 
+                tagline: "穩中求勝，絕不亂押",
+                description: "　你是那種看到「穩定報酬5%」就覺得心安的人。對你來說，世界要有秩序，生活要有規劃。你習慣在行動前先想清楚，日常連出門旅行都會列清單。別人說你慢，其實你只是不喜歡浪費。<br>　你常在腦中做小算盤：這樣做值不值？這個選擇長期划不划算？你對風險的敏感度比多數人高，也很難容忍「沒把事情做好」的自己。你不追求華麗的輸贏，而是希望每一步都合理、有邏輯、有意義。在人際裡，你是能讓人信任的那個；在愛情裡，你不太花言巧語，但會默默記得對方喜歡什麼、討厭什麼，照顧細節比甜言蜜語更能表達你的在乎。<br>　在投資上，你也是這樣——先研究、再行動。你不怕賺得慢，只怕亂了節奏。市場波動時你不慌張，因為你早就設定好停損與目標。",
+                advice: "【投資特徵】<br>．習慣先研究再動作，偏好有數據支撐的決策<br>．對投資報酬率的波動容忍度低<br>．能在市場恐慌中保持冷靜，擅長資產分配與風險控管<br><br>【專業建議】<br>你適合採用長期配置與系統化紀律投資的模式<br>✅ ETF定期定額、配息再投入<br>✅ 使用資產配置比例（如60/40）控制風險<br>✅ 將理財自動化，減少情緒干擾<br><br>你是投資裡的「建築師」——一步步設計好未來，最後看著財務藍圖穩穩成形。"
+            },
+            'ARC': {
+                name: "主動獵手",
+                subName: '(直覺行動者)', 
+                tagline: "看到機會，就先卡位",
+                description: "　你是那種「只要腦中有靈感，手就會先動」的人。你行動快、反應快，對變化特別有感覺。你不喜歡拖，喜歡在最熱的時候出擊。有時候別人還在猶豫，你已經完成決策，甚至開始下一步。<br>　你對生活的態度是「我不一定最穩，但一定最真」。你相信實戰比規劃重要，覺得機會是留給敢衝的人。你的人格裡帶著天生的自信與表現慾，擅長在不確定中找方向。愛情裡的你熱烈又直接，感覺對了就投入，但也需要對方懂得給空間，因為你害怕被綁住，不想被控制節奏。<br>　在投資上，你就是「市場節奏捕手」。你敢進、敢退，願意試錯。你享受波動的刺激，懂得利用短期節奏獲利；只是有時候，你衝太快，忘了替自己設安全繩。",
+                advice: "【投資特徵】<br>．喜歡掌握即時市場資訊、追熱門題材<br>．行動果斷，成功率高時自信爆棚<br>．容易受市場情緒影響，但反應速度快<br><br>【專業建議】<br>你的強項是「行動力」與「市場嗅覺」，建議結合\"戰術性操作＋核心資產配置\"<br>⚡ 用20%～30%資金操作主題ETF、短線標的、AI、電動車等題材。<br>🛡️ 其餘70%～80%保留於穩健商品（高股息ETF、美債、美元定存）。<br><br>你天生是投資的「戰術家」，只要記得替自己留後路，市場的起落，反而會成為你的遊樂場。"
+            },
+            'ISC': {
+                name: "生活守護者",
+                subName: '(穩息穩健者)', 
+                tagline: "投資是為了過得安心，不是為了心臟病",
+                description: "　你是那種最怕「突發狀況」的人。你喜歡生活有節奏、步調可預測。朋友說你溫和、穩定、好相處，但你其實有自己的一套原則。你在意細節，不喜歡太多不確定；你會準備備案、備份，因為這樣才能安心。你做事踏實，不喜歡搶風頭，寧願穩穩地做好每一件事。<br>　在人際中，你是那個默默付出、讓大家都覺得舒服的存在。在愛情裡，你不喜歡太多戲劇性，最怕情緒化的人。你要的不是驚喜，而是能一起生活下去的安定。<br>　在投資上，你追求的也是這份安定。你不喜歡賺快錢，也不想被波動搞得焦慮。你相信錢該「有節奏地長」，就像人生該穩穩前進。",
+                advice: "【投資特徵】<br>☘️ 以長期安心為優先，不追高、不殺低<br>☘️ 喜歡穩定領息、穩定增值的商品<br>☘️ 建立三～六個月生活預備金<br>☘️ 將部分資金轉為定期收入來源（如月配息基金）<br><br>【專業建議】<br>你適合 現金流導向型投資<br>☘️ 存股、配息ETF、債券基金<br>☘️ 建立三～六個月生活預備金<br>☘️ 將部分資金轉為定期收入來源（如月配息基金）<br><br>投資對你而言，應該像泡咖啡：節奏剛好、香氣穩定，不急不躁。你的成功，不在賺得多，而是長久地「活得輕鬆」。"
+            },
+            'IRN': {
+                name: "成長合夥人",
+                subName: '(價值開拓者)', 
+                tagline: "一起研究，一起變強",
+                description: "　你是那種看到新觀點就想立刻查資料的人。你對世界充滿好奇，喜歡理解背後的邏輯。你不一定是最激進的，但你永遠在進步。你願意學、願意問，也願意聽不同的想法。你的人格溫和、有耐性，不輕易批評別人。你相信每個人都有自己的步調，只要願意努力，就會變好。你重視「成長」這兩個字，不只是金錢上的，也包括思考與心靈。<br>　在愛情裡，你希望能和對方一起成長、一起學習。你不需要被照顧，只希望被理解。對你來說，關係最動人的地方，不是浪漫的驚喜，而是能並肩進步、一起變得更好。<br>　投資對你而言，是學習的一部分。你不怕研究、不怕花時間，會比較報酬率、記錄心得，從每次操作裡學經驗。你不是最快的，但你走得最久，因為你明白：穩定成長，才是最長遠的勝利。",
+                advice: "【投資特徵】<br>．喜歡交流想法、吸收他人觀點<br>．對投資知識有熱忱，學得快、記得久<br>．通常投資節奏穩定、紀律性高<br><br>【專業建議】<br>你適合 學習導向＋成長型投資<br>📘 維持投資筆記習慣（紀錄想法與結果）<br>📘 參加投資社群或學習課程<br>📘 可延伸接觸量化策略、基本面研究、海外ETF<br><br>你是「投資世界的共學夥伴」——當別人孤軍奮戰時，你用分享讓自己更強。你的成長速度，會比你想像的快得多。"
+            }
+        };
+
+        // --- 匯出必要函式至全域 (解決模組作用域與行內 onclick 衝突) ---
+        window.startQuiz = startQuiz;
+        window.selectOption = selectOption;
+        window.handleInfoSubmit = handleInfoSubmit;
+        window.prevQuestion = prevQuestion;
+        window.nextQuestion = nextQuestion;
+        window.downloadResultImage = downloadResultImage;
+        window.resetQuiz = resetQuiz;
+        window.selectAnswer = selectAnswer;
+
+        // --- Firebase 核心功能 ---
+
+        function getQuizDocRef() {
+            // 私人數據路徑: /artifacts/{appId}/users/{userId}/quiz_results/current
+            return doc(db, 'artifacts', appId, 'users', userId, 'quiz_results', 'current');
+        }
+
+        async function saveQuizStateToFirestore() {
+            if (!isAuthReady || userId === 'anonymous') return;
+            
+            const state = {
+                userInfo: userInfo,
+                currentQuestionIndex: currentQuestionIndex,
+                answerHistory: JSON.stringify(answerHistory), // 數組的數組需要序列化
+                resultData: resultData ? JSON.stringify(resultData) : null,
+                hasSavedResult: hasSavedResult,
+                updatedAt: new Date().toISOString()
+            };
+
+            try {
+                await setDoc(getQuizDocRef(), state, { merge: true });
+                console.log("Quiz state saved to Firestore successfully.");
+            } catch (e) {
+                console.error("Error saving document: ", e);
+            }
+        }
+
+        async function loadQuizStateFromFirestore() {
+            if (!isAuthReady || userId === 'anonymous') return false; // 匿名用戶不加載
+
+            try {
+                const docSnap = await getDoc(getQuizDocRef());
+                if (docSnap.exists()) {
+                    const data = docSnap.data();
+                    
+                    // 恢復基本資料
+                    userInfo = data.userInfo || {};
+                    document.getElementById('user-name').value = userInfo.name || '';
+                    if (userInfo.gender) selectOption('gender', userInfo.gender, document.querySelector(`#gender-group button[data-value="${userInfo.gender}"]`));
+                    if (userInfo.age) selectOption('age', userInfo.age, document.querySelector(`#age-group button[data-value="${userInfo.age}"]`));
+                    if (userInfo.experience) selectOption('experience', userInfo.experience, document.querySelector(`#experience-group button[data-value="${userInfo.experience}"]`));
+
+                    // 恢復測驗進度
+                    currentQuestionIndex = data.currentQuestionIndex || 0;
+                    try {
+                        answerHistory = data.answerHistory ? JSON.parse(data.answerHistory) : Array(totalQuestions).fill(null);
+                    } catch (e) {
+                        console.warn("Could not parse answerHistory, resetting.", e);
+                        answerHistory = Array(totalQuestions).fill(null);
+                    }
+                    
+                    // 恢復結果
+                    hasSavedResult = data.hasSavedResult || false;
+                    resultData = data.resultData ? JSON.parse(data.resultData) : null;
+                    
+                    console.log("Quiz state loaded successfully.");
+                    return true;
+                }
+                return false;
+            } catch (e) {
+                console.error("Error loading document: ", e);
+                return false;
+            }
+        }
+
+        // --- 互動函式 ---
+
+        function showSection(sectionId) {
+            const sections = ['home-section', 'info-section', 'quiz-section', 'result-section'];
+            sections.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) {
+                    el.classList.toggle('hidden', id !== sectionId);
+                }
+            });
+            window.scrollTo(0, 0); 
+        }
+
+        /**
+         * 啟動測驗或從 Firestore 恢復狀態
+         * @param {boolean} resume - 是否從 Firestore 恢復
+         */
+        async function startQuiz(isResume) {
+            // 在離線模式下，isAuthReady 為 false，loaded 必為 false。
+            if (isResume && isAuthReady) {
+                // 如果有結果，直接跳轉結果頁 (僅限雲端模式)
+                if (hasSavedResult && resultData) {
+                    showResult(resultData.code);
+                    return;
+                }
+                // 恢復進度 (僅限雲端模式)
+                if (currentQuestionIndex > 0) {
+                    showSection('quiz-section');
+                    renderQuestion(currentQuestionIndex);
+                    return;
+                }
+            } else if (isResume && !isAuthReady) {
+                // 離線模式無法恢復，直接從 Q1 開始 (但會先去 info-section)
+                // Fallback to start fresh below
+            }
+            
+            // 重新開始，清空所有狀態 (但保留 user ID)
+            userInfo = { name: '', gender: '', age: '', experience: '' };
+            document.getElementById('user-name').value = '';
+            document.querySelectorAll('#gender-group .btn-selected, #age-group .btn-selected, #experience-group .btn-selected').forEach(btn => {
+                btn.classList.remove('btn-selected');
+            });
+            currentQuestionIndex = 0;
+            answerHistory = Array(totalQuestions).fill(null);
+            selectedChoiceValue = null;
+            resultData = null;
+            hasSavedResult = false;
+            
+            // 儲存空白狀態 (雲端模式會存，離線模式會跳過)
+            await saveQuizStateToFirestore(); 
+
+            document.getElementById('info-error-message').classList.add('hidden');
+            showSection('info-section'); // 顯示基本資料頁
+
+            // 重新渲染基本資料選項的選中狀態 (離線模式通常無此需求)
+            ['gender', 'age', 'experience'].forEach(group => {
+                const value = userInfo[group];
+                if (value) {
+                    const btn = document.querySelector(`#${group}-group button[data-value="${value}"]`);
+                    if (btn) btn.classList.add('btn-selected');
+                }
+            });
+        }
+
+        function selectOption(groupName, value, element) {
+            const group = document.getElementById(`${groupName}-group`);
+            group.querySelectorAll('.btn-option').forEach(btn => {
+                btn.classList.remove('btn-selected');
+            });
+            element.classList.add('btn-selected');
+            userInfo[groupName] = value;
+            document.getElementById('info-error-message').classList.add('hidden'); 
+        }
+
+        async function handleInfoSubmit() {
+            const nameInput = document.getElementById('user-name');
+            userInfo.name = nameInput.value.trim();
+
+            const requiredFields = ['name', 'gender', 'age', 'experience'];
+            const allFilled = requiredFields.every(field => userInfo[field] && userInfo[field] !== '');
+
+            const errorElement = document.getElementById('info-error-message');
+            if (!allFilled) {
+                errorElement.classList.remove('hidden');
+                return;
+            }
+
+            // 儲存基本資料 (雲端模式會存，離線模式會跳過)
+            await saveQuizStateToFirestore();
+
+            errorElement.classList.add('hidden');
+            showSection('quiz-section');
+            renderQuestion(currentQuestionIndex);
+        }
+        
+        function showMessage(message, duration = 3000) {
+            const messageBox = document.getElementById('message-box');
+            messageBox.textContent = message;
+            messageBox.classList.remove('hidden');
+            
+            setTimeout(() => {
+                messageBox.classList.add('visible');
+            }, 10); 
+
+            setTimeout(() => {
+                messageBox.classList.remove('visible');
+                setTimeout(() => {
+                    messageBox.classList.add('hidden');
+                }, 300); 
+            }, duration);
+        }
+
+        function renderQuestion(index) {
+            currentQuestionIndex = index;
+            const questionData = quizQuestions[index];
+            
+            // 從 history 取得答案
+            const savedAnswer = answerHistory[index];
+            selectedChoiceValue = savedAnswer ? savedAnswer.choice : null;
+
+            const questionArea = document.getElementById('question-area');
+            questionArea.innerHTML = ''; 
+
+            const questionHtml = `
+                <div class="question-text">
+                    Q${index + 1}. ${questionData.q}
+                </div>
+                <div id="options-container" class="option-group-full">
+                    ${questionData.options.map((option, idx) => {
+                        const choiceLetter = String.fromCharCode(65 + idx); 
+                        const isSelected = selectedChoiceValue === choiceLetter;
+                        return `
+                            <button class="btn btn-option ${isSelected ? 'btn-selected' : ''}" 
+                                data-choice="${choiceLetter}" 
+                                onclick="selectAnswer(${index}, '${choiceLetter}', this)">
+                                <span>${choiceLetter}. </span>
+                                <span>${option}</span>
+                            </button>
+                        `;
+                    }).join('')}
+                </div>
+            `;
+            questionArea.innerHTML = questionHtml;
+
+            // 更新進度顯示
+            document.getElementById('current-progress').textContent = `${index + 1}/${totalQuestions}`;
+            const progress = ((index + 1) / totalQuestions) * 100;
+            document.getElementById('progress-fill').style.width = `${progress}%`;
+
+            // 調整導航按鈕狀態
+            document.getElementById('back-button').disabled = index === 0;
+            const nextButton = document.getElementById('next-button');
+            if (index === totalQuestions - 1) {
+                nextButton.textContent = '看結果！';
+            } else {
+                nextButton.textContent = '下一題';
+            }
+            
+            document.getElementById('quiz-error-message').classList.add('hidden');
+        }
+
+        function selectAnswer(qIndex, choice, element) {
+            const optionsContainer = document.getElementById('options-container');
+            optionsContainer.querySelectorAll('.btn-option').forEach(btn => {
+                btn.classList.remove('btn-selected');
+            });
+
+            element.classList.add('btn-selected');
+            selectedChoiceValue = choice;
+            document.getElementById('quiz-error-message').classList.add('hidden');
+
+            const questionNumber = qIndex + 1; 
+            const scoreCode = scoreMap[questionNumber][choice];
+            answerHistory[qIndex] = { q: questionNumber, choice: choice, scoreCode: scoreCode };
+            
+            // 即時儲存答案 (雲端模式會存，離線模式會跳過)
+            saveQuizStateToFirestore();
+        }
+
+        function nextQuestion() {
+            if (!selectedChoiceValue) {
+                document.getElementById('quiz-error-message').classList.remove('hidden');
+                return;
+            }
+
+            document.getElementById('quiz-error-message').classList.add('hidden');
+
+            if (currentQuestionIndex === totalQuestions - 1) {
+                calculateResult();
+            } else {
+                renderQuestion(currentQuestionIndex + 1);
+            }
+        }
+
+        function prevQuestion() {
+            if (currentQuestionIndex > 0) {
+                renderQuestion(currentQuestionIndex - 1);
+            }
+        }
+
+        function calculateResult() {
+            const scoreCounts = { 'ASC': 0, 'ARC': 0, 'ISC': 0, 'IRN': 0 };
+            
+            answerHistory.forEach(answer => {
+                if (answer && scoreCounts.hasOwnProperty(answer.scoreCode)) {
+                    scoreCounts[answer.scoreCode]++;
+                }
+            });
+
+            let maxScore = -1;
+            let resultCode = '';
+            for (const code in scoreCounts) {
+                if (scoreCounts[code] > maxScore) {
+                    maxScore = scoreCounts[code];
+                    resultCode = code;
+                } else if (scoreCounts[code] === maxScore) {
+                    if (resultCode === '' || code.localeCompare(resultCode) < 0) {
+                        resultCode = code;
+                    }
+                }
+            }
+
+            resultData = personae[resultCode];
+            resultData.code = resultCode; // 儲存代碼
+            hasSavedResult = true;
+            
+            // 儲存最終結果 (雲端模式會存，離線模式會跳過)
+            saveQuizStateToFirestore(); 
+            showResult(resultCode);
+        }
+
+        function showResult(resultCode) {
+            const result = resultData;
+            showSection('result-section');
+
+            const userName = userInfo.name && userInfo.name !== '' ? userInfo.name : '理財探索者';
+            
+            document.getElementById('result-pre-greeting').innerHTML = `
+                嗨，${userName}<br>
+                你的理財人格結果出爐✨
+            `;
+            
+            const resultDisplayArea = document.getElementById('result-display-area');
+            resultDisplayArea.innerHTML = `
+                <div class="result-code">${resultCode}</div>
+                <div class="result-name">${result.name} ${result.subName}</div>
+                <div class="result-tagline" style="font-size: 1rem; font-weight: 500; color: var(--text-light); text-align: center; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 1px dashed #e5e7eb;">「${result.tagline}」</div>
+                
+                <!-- 描述區塊標題 (已拉出並上色) -->
+                <div class="result-section-title description-color">描述 (DESCRIPTION)</div>
+                <div class="content-section content-section-description">
+                    <p>${result.description}</p>
+                </div>
+                
+                <!-- 投資小學堂區塊標題 (已拉出並上色) -->
+                <div class="result-section-title advice-color">投資小學堂 (ADVICE)</div>
+                <div class="content-section content-section-advice">
+                    <!-- 內容已在 personae 數據中加入 <br> 確保符號開頭的項目獨立換行 -->
+                    <p>${result.advice}</p>
+                </div>
+            `;
+            
+            const personalSummaryElement = document.getElementById('personal-summary');
+            personalSummaryElement.innerHTML = `
+                根據你的年齡 (${userInfo.age}) 和投資經驗 (${userInfo.experience})，你的潛力為 ${result.tagline}！繼續保持你的優勢吧。
+            `;
+        }
+
+        function resetQuiz() {
+            // 清空所有狀態
+            userInfo = { name: '', gender: '', age: '', experience: '' };
+            currentQuestionIndex = 0;
+            answerHistory = Array(totalQuestions).fill(null);
+            selectedChoiceValue = null;
+            resultData = null;
+            hasSavedResult = false;
+            
+            // 清空 UI
+            document.getElementById('user-name').value = '';
+            document.querySelectorAll('.btn-selected').forEach(btn => {
+                btn.classList.remove('btn-selected');
+            });
+            
+            // 儲存空白狀態到 Firestore (雲端模式會存，離線模式會跳過)
+            saveQuizStateToFirestore();
+
+            // 回到首頁
+            showSection('home-section');
+            showMessage('測驗已重置，歡迎再次探索！', 2000);
+        }
+
+        /**
+         * 下載結果圖片 & 嘗試使用 Web Share API
+         */
+        function downloadResultImage() {
+            const element = document.getElementById('result-card-to-capture');
+            const userName = userInfo.name && userInfo.name !== '' ? userInfo.name : '理財探索者';
+            const resultName = resultData?.name || '未知人格';
+
+            // 1. 嘗試使用 Web Share API (分享文字和連結)
+            if (navigator.share) {
+                navigator.share({
+                    title: `我的理財DNA人格是：${resultName}`,
+                    text: `嗨，我的理財人格是「${resultName}」！快來測測你的投資DNA，解鎖屬於你的理財角色！`,
+                    url: isAuthReady ? 'https://canvas.google.com/apps/artifacts/' + appId : window.location.href // 離線時分享當前文件
+                }).then(() => {
+                    console.log('Successful share');
+                }).catch((error) => {
+                    console.error('Error sharing', error);
+                });
+            } else {
+                showMessage('瀏覽器不支援原生分享功能，請手動下載圖片後分享。');
+            }
+
+            // 2. 觸發圖片下載 (作為主要分享途徑或原生分享的補充)
+            html2canvas(element, {
+                scale: 2, 
+                useCORS: true,
+                backgroundColor: '#ffffff', 
+            }).then(canvas => {
+                const link = document.createElement('a');
+                link.download = `${userName}_理財DNA測驗結果.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+                showMessage('結果圖片已自動下載！');
+            }).catch(error => {
+                console.error('截圖失敗:', error);
+                showMessage('截圖失敗，請檢查瀏覽器設定。');
+            });
+        }
+        
+        // --- 啟動邏輯 ---
+        async function initFirebaseAndLoadState() {
+            try {
+                // ✅ 本機 file:// 或缺少 firebaseConfig 時，直接進離線模式
+                if (__OFFLINE_OK__ && (location.protocol === 'file:' || !firebaseConfig.apiKey)) {
+                    return goLocalMode(location.protocol === 'file:' ? 'file:// environment' : 'missing firebaseConfig');
+                }
+
+                // === 以下保持原本 Firebase 初始化流程 ===
+                if (!firebaseConfig.apiKey) throw new Error("Firebase configuration is missing.");
+
+                const app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+
+                // 登入
+                if (typeof __initial_auth_token !== 'undefined') { 
+                    await signInWithCustomToken(auth, __initial_auth_token); 
+                } else { 
+                    await signInAnonymously(auth); 
+                }
+
+                // 設置 Auth 狀態
+                userId = auth.currentUser?.uid || 'anonymous';
+                isAuthReady = true;
+
+                // 顯示 User ID
+                const userInfoIdEl = document.getElementById('user-info-id');
+                userInfoIdEl.textContent = `User ID (跨平台連動識別碼): ${userId}`;
+                userInfoIdEl.classList.remove('hidden');
+
+                // 載入狀態
+                const loaded = await loadQuizStateFromFirestore();
+                
+                // 調整首頁按鈕
+                const startButton = document.getElementById('start-quiz-button');
+                if (hasSavedResult) {
+                    startButton.textContent = '查看我的結果 ✨';
+                    startButton.onclick = () => showResult(resultData.code);
+                } else if (loaded && currentQuestionIndex > 0) {
+                    startButton.textContent = `繼續測驗 (Q${currentQuestionIndex + 1}/8) 🚀`;
+                    startButton.onclick = () => startQuiz(true);
+                } else {
+                    startButton.textContent = '馬上開始 👉';
+                    // 這裡的 onclick 已經在 HTML 行內定義了 startQuiz(false)，不用再賦值
+                }
+
+                // 隱藏載入中，顯示內容
+                document.getElementById('loading-overlay').classList.add('hidden');
+                document.getElementById('main-content').classList.remove('hidden');
+
+            } catch (e) {
+                console.error("Firebase Initialization Failed:", e);
+                // ❗ 出錯時不要卡在載入畫面，直接用離線模式
+                return goLocalMode(e.message || 'firebase init error');
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', initFirebaseAndLoadState);
+    </script>
+</body>
+</html>
